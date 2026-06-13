@@ -1,0 +1,741 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Expense Tracker Pro</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet"/>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+/* ─── DESIGN TOKENS ──────────────────────────────── */
+:root {
+  --bg: #0c0e16;
+  --surface: #141720;
+  --card: #1a1e2e;
+  --border: #252a3d;
+  --accent: #6c63ff;
+  --accent-h: #5a52e0;
+  --danger: #ff5f5f;
+  --success: #39d98a;
+  --warning: #ffbe3b;
+  --text: #eef0fb;
+  --sub: #8890b0;
+  --muted: #555c7a;
+  --radius: 14px;
+  --radius-s: 9px;
+  --shadow: 0 12px 40px rgba(0,0,0,.5);
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html { scroll-behavior: smooth; }
+body { font-family: 'Inter', sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; -webkit-font-smoothing: antialiased; }
+
+/* ─── AUTH SCREEN ─────────────────────────────────── */
+#auth-screen {
+  min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 24px;
+  background: radial-gradient(ellipse 80% 60% at 50% 0%, #1c1a3e 0%, var(--bg) 70%);
+}
+.auth-box { width: 100%; max-width: 420px; }
+.auth-logo { text-align: center; margin-bottom: 36px; }
+.auth-logo-icon { font-size: 2.5rem; display: block; margin-bottom: 8px; }
+.auth-logo h1 { font-family: 'Space Grotesk', sans-serif; font-size: 1.8rem; font-weight: 700; letter-spacing: -.02em; }
+.auth-logo h1 span { color: var(--accent); }
+.auth-logo p { color: var(--sub); font-size: .88rem; margin-top: 4px; }
+
+.auth-tabs { display: flex; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 4px; margin-bottom: 24px; }
+.auth-tab { flex: 1; padding: 10px; text-align: center; border-radius: 11px; font-size: .88rem; font-weight: 600; cursor: pointer; color: var(--sub); transition: all .2s; }
+.auth-tab.active { background: var(--accent); color: #fff; }
+
+.auth-form { display: flex; flex-direction: column; gap: 16px; }
+.field label { display: block; font-size: .75rem; font-weight: 600; color: var(--sub); margin-bottom: 6px; letter-spacing: .04em; text-transform: uppercase; }
+.field input {
+  width: 100%; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-s);
+  color: var(--text); padding: 12px 14px; font-family: 'Inter', sans-serif; font-size: .95rem; transition: border-color .2s, box-shadow .2s;
+}
+.field input:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px rgba(108,99,255,.15); }
+.auth-error { background: rgba(255,95,95,0.1); border: 1px solid rgba(255,95,95,0.25); color: #ff8080; border-radius: var(--radius-s); padding: 10px 14px; font-size: .84rem; display: none; }
+
+.btn-full { width: 100%; background: var(--accent); color: #fff; border: none; border-radius: var(--radius-s); padding: 14px; font-family: 'Inter', sans-serif; font-size: .95rem; font-weight: 600; cursor: pointer; transition: background .2s, transform .1s; }
+.btn-full:hover { background: var(--accent-h); }
+.btn-full:active { transform: scale(.98); }
+.btn-full:disabled { opacity: .55; cursor: not-allowed; }
+
+/* ─── MAIN APP SYSTEM ────────────────────────────── */
+#app-screen { display: none; flex-direction: column; min-height: 100vh; }
+
+.topbar {
+  background: var(--surface); border-bottom: 1px solid var(--border);
+  padding: 0 24px; height: 64px; display: flex; align-items: center; justify-content: space-between; position: sticky; top: 0; z-index: 50;
+}
+.topbar-logo { font-family: 'Space Grotesk', sans-serif; font-size: 1.2rem; font-weight: 700; }
+.topbar-logo span { color: var(--accent); }
+.topbar-right { display: flex; align-items: center; gap: 12px; }
+.user-chip { display: flex; align-items: center; gap: 8px; background: var(--card); border: 1px solid var(--border); border-radius: 99px; padding: 6px 14px 6px 6px; font-size: .85rem; }
+.user-avatar { width: 28px; height: 28px; border-radius: 50%; background: var(--accent); display: flex; align-items: center; justify-content: center; font-size: .75rem; font-weight: 700; }
+.btn-logout { background: transparent; border: 1px solid var(--border); color: var(--sub); border-radius: var(--radius-s); padding: 6px 14px; font-size: .8rem; font-weight: 600; cursor: pointer; transition: all .2s; }
+.btn-logout:hover { border-color: var(--danger); color: var(--danger); }
+
+.bottom-nav { display: none; position: fixed; bottom: 0; left: 0; right: 0; background: var(--surface); border-top: 1px solid var(--border); padding: 8px 0 max(8px, env(safe-area-inset-bottom)); z-index: 50; }
+.bottom-nav-inner { display: flex; justify-content: space-around; }
+.nav-btn { display: flex; flex-direction: column; align-items: center; gap: 4px; border: none; background: transparent; color: var(--muted); font-family: 'Inter', sans-serif; font-size: .7rem; font-weight: 500; cursor: pointer; padding: 6px 20px; transition: color .2s; }
+.nav-btn.active { color: var(--accent); }
+.nav-btn span { font-size: 1.2rem; }
+
+.app-content { flex: 1; padding: 24px; max-width: 1200px; margin: 0 auto; width: 100%; display: flex; flex-direction: column; gap: 24px; }
+
+/* Stats Strip */
+.stats-strip { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+.stat-card { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); padding: 20px; position: relative; overflow: hidden; }
+.stat-label { font-size: .75rem; color: var(--sub); font-weight: 600; letter-spacing: .05em; text-transform: uppercase; margin-bottom: 8px; }
+.stat-value { font-family: 'Space Grotesk', sans-serif; font-size: 1.6rem; font-weight: 700; }
+.stat-value.purple { color: var(--accent); }
+.stat-value.red { color: var(--danger); }
+.stat-value.green { color: var(--success); }
+.stat-sub { font-size: .75rem; color: var(--muted); margin-top: 4px; }
+
+/* Structural Grid */
+.main-grid { display: grid; grid-template-columns: 340px 1fr; gap: 24px; align-items: start; }
+.sidebar-layout { display: flex; flex-direction: column; gap: 24px; }
+
+.panel { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); padding: 24px; }
+.panel-title { font-family: 'Space Grotesk', sans-serif; font-size: .8rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--sub); margin-bottom: 20px; }
+
+/* Forms UI */
+.form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.form-group { margin-bottom: 16px; }
+.form-group label { display: block; font-size: .78rem; font-weight: 600; color: var(--sub); margin-bottom: 6px; }
+.form-group input, .form-group select, .form-group textarea {
+  width: 100%; background: var(--bg); border: 1px solid var(--border); border-radius: var(--radius-s);
+  color: var(--text); padding: 11px 14px; font-family: 'Inter', sans-serif; font-size: .9rem; transition: border-color .2s;
+}
+.form-group input:focus, .form-group select:focus, .form-group textarea:focus { outline: none; border-color: var(--accent); }
+.form-group textarea { resize: vertical; min-height: 64px; }
+
+/* Charts & Legends */
+.donut-wrap { position: relative; width: 160px; height: 160px; margin: 0 auto 24px; }
+.donut-center { position: absolute; top: 50%; left: 50%; transform: translate(-50%,-50%); text-align: center; pointer-events: none; }
+.donut-val { font-family: 'Space Grotesk', sans-serif; font-size: 1.15rem; font-weight: 700; }
+.donut-lbl { font-size: .65rem; color: var(--sub); text-transform: uppercase; letter-spacing: .05em; }
+.legend { display: flex; flex-direction: column; gap: 10px; }
+.legend-row { display: flex; align-items: center; gap: 10px; font-size: .85rem; }
+.leg-dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
+.leg-name { flex: 1; color: var(--sub); }
+.leg-pct { color: var(--muted); font-size: .78rem; }
+.leg-amt { font-weight: 600; }
+
+/* Filter System */
+.filter-bar { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; margin-bottom: 20px; border-bottom: 1px solid var(--border); padding-bottom: 16px; }
+.filter-bar select, .filter-bar input { background: var(--bg); border: 1px solid var(--border); color: var(--text); border-radius: var(--radius-s); padding: 8px 12px; font-size: .85rem; }
+.filter-bar input[type="number"] { width: 90px; }
+.results-count { font-size: .8rem; color: var(--muted); margin-left: auto; }
+
+/* Expense Feed Cards */
+.expense-list { display: flex; flex-direction: column; gap: 12px; }
+.exp-item {
+  background: var(--bg); border: 1px solid var(--border); border-radius: var(--radius-s);
+  padding: 14px 18px; display: flex; align-items: center; gap: 16px; transition: border-color .2s, transform .15s;
+}
+.exp-item:hover { border-color: rgba(108,99,255,.4); transform: translateX(2px); }
+.exp-icon { width: 42px; height: 42px; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 1.1rem; flex-shrink: 0; }
+.exp-body { flex: 1; min-width: 0; }
+.exp-title { font-weight: 600; font-size: .92rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.exp-meta { display: flex; align-items: center; gap: 8px; margin-top: 4px; flex-wrap: wrap; }
+.badge { display: inline-block; padding: 2px 10px; border-radius: 99px; font-size: .68rem; font-weight: 700; text-transform: uppercase; letter-spacing: .02em; }
+.exp-date { font-size: .75rem; color: var(--muted); }
+.exp-note { font-size: .75rem; color: var(--muted); max-width: 200px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.exp-right { text-align: right; flex-shrink: 0; }
+.exp-amount { font-family: 'Space Grotesk', sans-serif; font-size: 1rem; font-weight: 700; color: var(--danger); }
+.exp-actions { display: flex; gap: 8px; margin-top: 6px; justify-content: flex-end; }
+.btn-edit, .btn-del { background: transparent; border: 1px solid; border-radius: 6px; padding: 4px 10px; font-size: .75rem; font-weight: 600; cursor: pointer; transition: all .15s; }
+.btn-edit { color: var(--accent); border-color: var(--accent); }
+.btn-edit:hover { background: var(--accent); color: #fff; }
+.btn-del { color: var(--danger); border-color: var(--danger); }
+.btn-del:hover { background: var(--danger); color: #fff; }
+
+.empty-state { text-align: center; padding: 48px 16px; color: var(--muted); }
+.empty-icon { font-size: 3rem; display: block; margin-bottom: 12px; }
+
+/* Modals */
+.modal-bg { display: none; position: fixed; inset: 0; background: rgba(0,0,0,.7); z-index: 200; align-items: center; justify-content: center; padding: 20px; backdrop-filter: blur(4px); }
+.modal-bg.open { display: flex; }
+.modal { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); padding: 24px; width: 100%; max-width: 440px; }
+.modal-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 20px; }
+.modal-title { font-family: 'Space Grotesk', sans-serif; font-size: 1.1rem; font-weight: 700; }
+.btn-close { background: transparent; border: none; color: var(--muted); font-size: 1.4rem; cursor: pointer; }
+.modal-actions { display: flex; gap: 12px; margin-top: 20px; }
+.btn-cancel { flex: 1; background: var(--bg); border: 1px solid var(--border); color: var(--sub); border-radius: var(--radius-s); padding: 12px; font-size: .9rem; font-weight: 600; cursor: pointer; }
+.btn-save { flex: 2; background: var(--accent); border: none; color:#fff; border-radius: var(--radius-s); padding: 12px; font-size: .9rem; font-weight: 700; cursor: pointer; }
+
+/* Micro elements */
+#toast { position: fixed; bottom: 32px; left: 50%; transform: translateX(-50%) translateY(12px); background: var(--card); border: 1px solid var(--border); border-radius: var(--radius-s); padding: 12px 24px; font-size: .88rem; font-weight: 500; opacity: 0; transition: all .3s cubic-bezier(0.175, 0.885, 0.32, 1.275); pointer-events: none; z-index: 999; box-shadow: var(--shadow); }
+#toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+.spinner { display: inline-block; width: 18px; height: 18px; border: 2px solid rgba(255,255,255,.2); border-top-color: #fff; border-radius: 50%; animation: spin .6s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* Dynamic Theme Rules */
+.cat-food { background: rgba(249,115,22,0.12); color: #f97316; }
+.cat-transport { background: rgba(59,130,246,0.12); color: #3b82f6; }
+.cat-health { background: rgba(236,72,153,0.12); color: #ec4899; }
+.cat-shopping { background: rgba(168,85,247,0.12); color: #a855f7; }
+.cat-utilities { background: rgba(20,184,166,0.12); color: #14b8a6; }
+.cat-entertainment { background: rgba(245,158,11,0.12); color: #f59e0b; }
+.cat-other { background: rgba(100,116,139,0.12); color: #94a3b8; }
+
+.icon-food { background: rgba(249,115,22,0.12); }
+.icon-transport { background: rgba(59,130,246,0.12); }
+.icon-health { background: rgba(236,72,153,0.12); }
+.icon-shopping { background: rgba(168,85,247,0.12); }
+.icon-utilities { background: rgba(20,184,166,0.12); }
+.icon-entertainment { background: rgba(245,158,11,0.12); }
+.icon-other { background: rgba(100,116,139,0.12); }
+
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { background: var(--bg); }
+::-webkit-scrollbar-thumb { background: var(--border); border-radius: 99px; }
+
+/* ─── HARDWARE ADAPTIVE SYSTEM ───────────────────── */
+@media (max-width: 900px) {
+  .main-grid { grid-template-columns: 1fr; }
+  .sidebar-layout { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+}
+
+@media (max-width: 680px) {
+  .sidebar-layout { grid-template-columns: 1fr; }
+  .stats-strip { gap: 10px; }
+  .stat-card { padding: 14px; }
+  .stat-value { font-size: 1.25rem; }
+  .app-content { padding: 16px 16px 80px; }
+  .bottom-nav { display: block; }
+  .topbar { padding: 0 16px; }
+  .user-chip .user-name { display: none; }
+  
+  /* Utilities applied to target responsive views natively */
+  .mobile-hide { display: none !important; }
+}
+
+@media (max-width: 440px) {
+  .stats-strip { grid-template-columns: 1fr; }
+  .form-row { grid-template-columns: 1fr; gap: 0; }
+}
+</style>
+</head>
+<body>
+
+<div id="auth-screen">
+  <div class="auth-box">
+    <div class="auth-logo">
+      <span class="auth-logo-icon">💰</span>
+      <h1>Expense<span>Track</span></h1>
+      <p>Track every rupee. Always in control.</p>
+    </div>
+
+    <div class="auth-tabs">
+      <div class="auth-tab active" id="tab-login" onclick="switchTab('login')">Sign In</div>
+      <div class="auth-tab" id="tab-register" onclick="switchTab('register')">Create Account</div>
+    </div>
+
+    <form id="form-login" class="auth-form" onsubmit="event.preventDefault(); doLogin();">
+      <div class="auth-error" id="login-error"></div>
+      <div class="field"><label>Email</label><input id="l-email" type="email" placeholder="you@example.com" required autocomplete="email"/></div>
+      <div class="field"><label>Password</label><input id="l-pass" type="password" placeholder="Your password" required autocomplete="current-password"/></div>
+      <button class="btn-full" id="btn-login" type="submit">Sign In</button>
+    </form>
+
+    <form id="form-register" class="auth-form" style="display:none;" onsubmit="event.preventDefault(); doRegister();">
+      <div class="auth-error" id="reg-error"></div>
+      <div class="field"><label>Full Name</label><input id="r-name" type="text" placeholder="Your name" required autocomplete="name"/></div>
+      <div class="field"><label>Email</label><input id="r-email" type="email" placeholder="you@example.com" required autocomplete="email"/></div>
+      <div class="field"><label>Password</label><input id="r-pass" type="password" placeholder="Min 6 characters" required minlength="6" autocomplete="new-password"/></div>
+      <button class="btn-full" id="btn-register" type="submit">Create Account</button>
+    </form>
+  </div>
+</div>
+
+<div id="app-screen">
+  <header class="topbar">
+    <div class="topbar-logo">💰 Expense<span>Track</span></div>
+    <div class="topbar-right">
+      <div class="user-chip">
+        <div class="user-avatar" id="user-avatar">U</div>
+        <span class="user-name" id="user-name-chip">User</span>
+      </div>
+      <button class="btn-logout" onclick="logout()">Logout</button>
+    </div>
+  </header>
+
+  <main class="app-content">
+    <div class="stats-strip">
+      <div class="stat-card">
+        <div class="stat-label">Total Spent</div>
+        <div class="stat-value purple" id="s-total">₹0</div>
+        <div class="stat-sub" id="s-txn">0 transactions</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">This Month</div>
+        <div class="stat-value red" id="s-month">₹0</div>
+        <div class="stat-sub" id="s-month-txn">0 this month</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Top Category</div>
+        <div class="stat-value green" id="s-top-cat">—</div>
+        <div class="stat-sub" id="s-top-val"></div>
+      </div>
+    </div>
+
+    <div class="main-grid">
+      <div class="sidebar-layout" id="panel-controls">
+        <div class="panel" id="view-add-panel">
+          <div class="panel-title">Add Expense</div>
+          <form onsubmit="event.preventDefault(); addExpense();">
+            <div class="form-group"><label>Title *</label><input id="f-title" placeholder="e.g. Subway Meal" required/></div>
+            <div class="form-row">
+              <div class="form-group"><label>Amount (₹) *</label><input id="f-amount" type="number" min="0.01" step="0.01" placeholder="0.00" required/></div>
+              <div class="form-group"><label>Date *</label><input id="f-date" type="date" required/></div>
+            </div>
+            <div class="form-group">
+              <label>Category *</label>
+              <select id="f-cat" required>
+                <option value="Food">🍔 Food</option>
+                <option value="Transport">🚗 Transport</option>
+                <option value="Health">🏥 Health</option>
+                <option value="Shopping">🛍 Shopping</option>
+                <option value="Utilities">💡 Utilities</option>
+                <option value="Entertainment">🎬 Entertainment</option>
+                <option value="Other">📦 Other</option>
+              </select>
+            </div>
+            <div class="form-group"><label>Note</label><textarea id="f-note" placeholder="Optional details…"></textarea></div>
+            <button class="btn-full" type="submit">+ Add Expense</button>
+          </form>
+        </div>
+
+        <div class="panel" id="view-chart-panel">
+          <div class="panel-title">Breakdown</div>
+          <div class="donut-wrap">
+            <canvas id="donut"></canvas>
+            <div class="donut-center">
+              <div class="donut-val" id="donut-val">₹0</div>
+              <div class="donut-lbl">total</div>
+            </div>
+          </div>
+          <div class="legend" id="legend-list"></div>
+        </div>
+      </div>
+
+      <div class="panel" id="view-list-panel">
+        <div class="panel-title">Transactions</div>
+        <div class="filter-bar">
+          <select id="fil-cat" onchange="loadExpenses()">
+            <option value="">All categories</option>
+            <option>Food</option><option>Transport</option><option>Health</option>
+            <option>Shopping</option><option>Utilities</option><option>Entertainment</option><option>Other</option>
+          </select>
+          <select id="fil-month" onchange="loadExpenses()">
+            <option value="">All months</option>
+            <option value="1">January</option><option value="2">February</option><option value="3">March</option>
+            <option value="4">April</option><option value="5">May</option><option value="6">June</option>
+            <option value="7">July</option><option value="8">August</option><option value="9">September</option>
+            <option value="10">October</option><option value="11">November</option><option value="12">December</option>
+          </select>
+          <input id="fil-year" type="number" placeholder="Year" onchange="loadExpenses()"/>
+          <span class="results-count" id="res-count"></span>
+        </div>
+        <div class="expense-list" id="expense-list"></div>
+      </div>
+    </div>
+  </main>
+
+  <nav class="bottom-nav">
+    <div class="bottom-nav-inner">
+      <button class="nav-btn active" id="nav-home" onclick="switchMobileView('home')"><span>🏠</span>Home</button>
+      <button class="nav-btn" id="nav-add" onclick="switchMobileView('add')"><span>➕</span>Add</button>
+      <button class="nav-btn" id="nav-chart" onclick="switchMobileView('chart')"><span>📊</span>Chart</button>
+    </div>
+  </nav>
+</div>
+
+<div class="modal-bg" id="modal">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title">Edit Expense</div>
+      <button class="btn-close" onclick="closeModal()">✕</button>
+    </div>
+    <form onsubmit="event.preventDefault(); saveEdit();">
+      <input type="hidden" id="edit-id"/>
+      <div class="form-group"><label>Title</label><input id="edit-title" required/></div>
+      <div class="form-row">
+        <div class="form-group"><label>Amount (₹)</label><input id="edit-amount" type="number" min="0.01" step="0.01" required/></div>
+        <div class="form-group"><label>Date</label><input id="edit-date" type="date" required/></div>
+      </div>
+      <div class="form-group">
+        <label>Category</label>
+        <select id="edit-cat" required>
+          <option>Food</option><option>Transport</option><option>Health</option>
+          <option>Shopping</option><option>Utilities</option><option>Entertainment</option><option>Other</option>
+        </select>
+      </div>
+      <div class="form-group"><label>Note</label><textarea id="edit-note"></textarea></div>
+      <div class="modal-actions">
+        <button type="button" class="btn-cancel" onclick="closeModal()">Cancel</button>
+        <button type="submit" class="btn-save">Save Changes</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+const API = "";
+let TOKEN = localStorage.getItem("et_token") || "";
+let CURRENT_USER = JSON.parse(localStorage.getItem("et_user") || "null");
+let donutChart = null;
+let currentMobileTab = 'home';
+let cachedExpenses = [];
+
+const CAT_ICONS = {Food:"🍔",Transport:"🚗",Health:"🏥",Shopping:"🛍",Utilities:"💡",Entertainment:"🎬",Other:"📦"};
+const CAT_COLORS = {Food:"#f97316",Transport:"#3b82f6",Health:"#ec4899",Shopping:"#a855f7",Utilities:"#14b8a6",Entertainment:"#f59e0b",Other:"#64748b"};
+const CAT_KEY = {Food:"food",Transport:"transport",Health:"health",Shopping:"shopping",Utilities:"utilities",Entertainment:"entertainment",Other:"other"};
+
+window.addEventListener("DOMContentLoaded", () => {
+  const today = new Date().toISOString().split("T")[0];
+  document.getElementById("f-date").value = today;
+  document.getElementById("fil-year").value = new Date().getFullYear();
+  
+  // Enforce mobile structure state processing immediately
+  handleResponsiveLayouts();
+  
+  if (TOKEN && CURRENT_USER) showApp();
+  
+  document.getElementById("modal").addEventListener("click", e => { if(e.target.id === "modal") closeModal(); });
+  window.addEventListener('resize', handleResponsiveLayouts);
+});
+
+/* Visual Formatting Formats */
+function fmt(n) {
+  if (n >= 100000) return "₹" + (n/100000).toFixed(1) + "L";
+  if (n >= 1000) return "₹" + (n/1000).toFixed(1) + "K";
+  return "₹" + Number(n).toFixed(2);
+}
+function fmtFull(n){ return "₹" + Number(n).toLocaleString("en-IN",{minimumFractionDigits:2,maximumFractionDigits:2}); }
+
+function toast(msg, color = "#39d98a") {
+  const t = document.getElementById("toast");
+  t.textContent = msg;
+  t.style.borderLeft = `4px solid ${color}`;
+  t.classList.add("show");
+  clearTimeout(t._timer);
+  t._timer = setTimeout(() => t.classList.remove("show"), 2600);
+}
+
+function setLoading(btnId, loading, originalText) {
+  const b = document.getElementById(btnId);
+  b.disabled = loading;
+  b.innerHTML = loading ? `<span class="spinner"></span>` : originalText;
+}
+
+async function apiFetch(path, opts = {}) {
+  const headers = { "Content-Type": "application/json", ...(TOKEN ? { Authorization: `Bearer ${TOKEN}` } : {}) };
+  try {
+    const res = await fetch(API + path, { ...opts, headers: { ...headers, ...(opts.headers || {}) } });
+    if (res.status === 401) { logout(); return null; }
+    return res;
+  } catch (err) {
+    toast("Network connection failed", "#ff5f5f");
+    return null;
+  }
+}
+
+/* Auth Hub Controls */
+function switchTab(tab) {
+  document.getElementById("form-login").style.display = tab === "login" ? "flex" : "none";
+  document.getElementById("form-register").style.display = tab === "register" ? "flex" : "none";
+  document.getElementById("tab-login").classList.toggle("active", tab === "login");
+  document.getElementById("tab-register").classList.toggle("active", tab === "register");
+}
+
+async function doRegister() {
+  const name = document.getElementById("r-name").value.trim();
+  const email = document.getElementById("r-email").value.trim();
+  const pass = document.getElementById("r-pass").value;
+  const errEl = document.getElementById("reg-error");
+  errEl.style.display = "none";
+
+  setLoading("btn-register", true, "");
+  const res = await apiFetch("/api/auth/register", { method:"POST", body: JSON.stringify({name, email, password: pass}) });
+  setLoading("btn-register", false, "Create Account");
+
+  if (res && res.ok) {
+    const data = await res.json();
+    saveSession(data);
+    showApp();
+  } else if (res) {
+    const data = await res.json();
+    errEl.textContent = data.detail || "Registration failed.";
+    errEl.style.display = "block";
+  }
+}
+
+async function doLogin() {
+  const email = document.getElementById("l-email").value.trim();
+  const pass = document.getElementById("l-pass").value;
+  const errEl = document.getElementById("login-error");
+  errEl.style.display = "none";
+
+  setLoading("btn-login", true, "");
+  try {
+    const form = new URLSearchParams({ username: email, password: pass });
+    const res = await fetch(API + "/api/auth/login", { method:"POST", headers:{"Content-Type":"application/x-www-form-urlencoded"}, body: form });
+    if (res.ok) {
+      const data = await res.json();
+      saveSession(data);
+      showApp();
+    } else {
+      const data = await res.json();
+      errEl.textContent = data.detail || "Invalid credentials.";
+      errEl.style.display = "block";
+    }
+  } catch(e) {
+    errEl.textContent = "Server is unreachable.";
+    errEl.style.display = "block";
+  } finally {
+    setLoading("btn-login", false, "Sign In");
+  }
+}
+
+function saveSession(data) {
+  TOKEN = data.access_token;
+  CURRENT_USER = data.user;
+  localStorage.setItem("et_token", TOKEN);
+  localStorage.setItem("et_user", JSON.stringify(CURRENT_USER));
+}
+
+function logout() {
+  TOKEN = ""; CURRENT_USER = null;
+  localStorage.removeItem("et_token"); localStorage.removeItem("et_user");
+  document.getElementById("auth-screen").style.display = "flex";
+  document.getElementById("app-screen").style.display = "none";
+}
+
+function showApp() {
+  document.getElementById("auth-screen").style.display = "none";
+  document.getElementById("app-screen").style.display = "flex";
+  const initials = CURRENT_USER.name.split(" ").map(w=>w[0]).join("").toUpperCase().slice(0,2);
+  document.getElementById("user-avatar").textContent = initials;
+  document.getElementById("user-name-chip").textContent = CURRENT_USER.name.split(" ")[0];
+  handleResponsiveLayouts();
+  loadExpenses();
+  loadSummary();
+}
+
+/* Expense Tracker System Operations */
+async function loadExpenses() {
+  const cat = document.getElementById("fil-cat").value;
+  const month = document.getElementById("fil-month").value;
+  const year = document.getElementById("fil-year").value;
+  
+  let url = "/api/expenses?";
+  if (cat) url += `category=${encodeURIComponent(cat)}&`;
+  if (month) url += `month=${month}&`;
+  if (year) url += `year=${year}&`;
+  
+  const res = await apiFetch(url);
+  if (!res) return;
+  cachedExpenses = await res.json();
+  
+  document.getElementById("res-count").textContent = `${cachedExpenses.length} data record${cachedExpenses.length!==1?'s':''}`;
+  renderList();
+}
+
+function renderList() {
+  const el = document.getElementById("expense-list");
+  if (!cachedExpenses.length) {
+    el.innerHTML = `<div class="empty-state"><span class="empty-icon">🧾</span><p><strong>No transactions recorded.</strong><br>Refine selection filters.</p></div>`;
+    return;
+  }
+  
+  el.innerHTML = "";
+  cachedExpenses.forEach(e => {
+    const key = CAT_KEY[e.category] || "other";
+    const item = document.createElement("div");
+    item.className = "exp-item";
+    item.innerHTML = `
+      <div class="exp-icon icon-${key}">${CAT_ICONS[e.category]||"📦"}</div>
+      <div class="exp-body">
+        <div class="exp-title">${escHtml(e.title)}</div>
+        <div class="exp-meta">
+          <span class="badge cat-${key}">${e.category}</span>
+          <span class="exp-date">${e.date}</span>
+          ${e.note ? `<span class="exp-note" title="${escHtml(e.note)}">· ${escHtml(e.note)}</span>` : ""}
+        </div>
+      </div>
+      <div class="exp-right">
+        <div class="exp-amount">${fmtFull(e.amount)}</div>
+        <div class="exp-actions">
+          <button class="btn-edit">Edit</button>
+          <button class="btn-del">Delete</button>
+        </div>
+      </div>`;
+      
+      item.querySelector(".btn-edit").addEventListener("click", () => openEdit(e));
+      item.querySelector(".btn-del").addEventListener("click", () => delExpense(e.id));
+      el.appendChild(item);
+  });
+}
+
+function escHtml(s){ return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;"); }
+
+async function loadSummary() {
+  const res = await apiFetch("/api/summary");
+  if (!res) return;
+  const d = await res.json();
+
+  document.getElementById("s-total").textContent = fmt(d.total);
+  document.getElementById("s-txn").textContent = `${d.count} transaction${d.count!==1?"s":""}`;
+  document.getElementById("s-month").textContent = fmt(d.month_total);
+  document.getElementById("s-month-txn").textContent = `${d.month_count} this month`;
+
+  const cats = Object.keys(d.by_category).sort((a,b) => d.by_category[b] - d.by_category[a]);
+  if (cats.length) {
+    document.getElementById("s-top-cat").textContent = `${CAT_ICONS[cats[0]]||""} ${cats[0]}`;
+    document.getElementById("s-top-val").textContent = fmtFull(d.by_category[cats[0]]);
+  } else {
+    document.getElementById("s-top-cat").textContent = "—";
+    document.getElementById("s-top-val").textContent = "";
+  }
+  drawChart(d, cats);
+}
+
+function drawChart(d, cats) {
+  const canvas = document.getElementById("donut");
+  if(!canvas) return;
+  const values = cats.map(c => d.by_category[c]);
+  const colors = cats.map(c => CAT_COLORS[c] || "#64748b");
+  const total = values.reduce((s,v) => s+v, 0);
+
+  document.getElementById("donut-val").textContent = fmt(total);
+  if (donutChart) donutChart.destroy();
+
+  donutChart = new Chart(canvas, {
+    type: "doughnut",
+    data: { labels: cats, datasets: [{ data: values, backgroundColor: colors, borderWidth: 0, hoverOffset: 6 }] },
+    options: {
+      cutout: "72%",
+      plugins: { legend: { display:false }, tooltip: { callbacks: { label: ctx => ` ${ctx.label}: ${fmtFull(ctx.raw)}` } } },
+      animation: { duration: 600 }
+    }
+  });
+
+  document.getElementById("legend-list").innerHTML = cats.slice(0,6).map((c,i) => `
+    <div class="legend-row">
+      <div class="leg-dot" style="background:${colors[i]}"></div>
+      <span class="leg-name">${CAT_ICONS[c]||""} ${c}</span>
+      <span class="leg-pct">${total > 0 ? Math.round(values[i]/total*100) : 0}%</span>
+      <span class="leg-amt">${fmtFull(values[i])}</span>
+    </div>`).join("");
+}
+
+async function addExpense() {
+  const title = document.getElementById("f-title").value.trim();
+  const amount = parseFloat(document.getElementById("f-amount").value);
+  const date = document.getElementById("f-date").value;
+  const category = document.getElementById("f-cat").value;
+  const note = document.getElementById("f-note").value.trim();
+
+  const res = await apiFetch("/api/expenses", { method:"POST", body: JSON.stringify({ title, amount, category, date, note }) });
+  if (res && res.ok) {
+    toast("Expense entry logged ✓");
+    document.getElementById("f-title").value = "";
+    document.getElementById("f-amount").value = "";
+    document.getElementById("f-note").value = "";
+    loadExpenses(); loadSummary();
+    if(window.innerWidth <= 680) switchMobileView('home');
+  } else {
+    toast("Transaction failed to add", "#ff5f5f");
+  }
+}
+
+async function delExpense(id) {
+  if (!confirm("Confirm transaction permanent removal?")) return;
+  const res = await apiFetch(`/api/expenses/${id}`, { method:"DELETE" });
+  if (res && res.ok) {
+    toast("Entry deleted", "var(--danger)");
+    loadExpenses(); loadSummary();
+  }
+}
+
+/* Modal Frame Interfaces */
+function openEdit(e) {
+  document.getElementById("edit-id").value = e.id;
+  document.getElementById("edit-title").value = e.title;
+  document.getElementById("edit-amount").value = e.amount;
+  document.getElementById("edit-cat").value = e.category;
+  document.getElementById("edit-date").value = e.date;
+  document.getElementById("edit-note").value = e.note || "";
+  document.getElementById("modal").classList.add("open");
+}
+function closeModal(){ document.getElementById("modal").classList.remove("open"); }
+
+async function saveEdit() {
+  const id = document.getElementById("edit-id").value;
+  const payload = {
+    title: document.getElementById("edit-title").value.trim(),
+    amount: parseFloat(document.getElementById("edit-amount").value),
+    category: document.getElementById("edit-cat").value,
+    date: document.getElementById("edit-date").value,
+    note: document.getElementById("edit-note").value.trim()
+  };
+
+  const res = await apiFetch(`/api/expenses/${id}`, { method:"PUT", body: JSON.stringify(payload) });
+  if (res && res.ok) {
+    closeModal(); toast("Changes saved securely ✓");
+    loadExpenses(); loadSummary();
+  }
+}
+
+/* Responsive Structural Controller Matrices */
+function switchMobileView(targetTab) {
+  currentMobileTab = targetTab;
+  ["home","add","chart"].forEach(t => {
+    const el = document.getElementById(`nav-${t}`);
+    if(el) el.classList.toggle("active", t === targetTab);
+  });
+  handleResponsiveLayouts();
+}
+
+function handleResponsiveLayouts() {
+  const isMobile = window.innerWidth <= 680;
+  const controls = document.getElementById("panel-controls");
+  const addPanel = document.getElementById("view-add-panel");
+  const chartPanel = document.getElementById("view-chart-panel");
+  const listPanel = document.getElementById("view-list-panel");
+
+  if (!controls || !addPanel || !chartPanel || !listPanel) return;
+
+  if (!isMobile) {
+    controls.classList.remove("mobile-hide");
+    addPanel.classList.remove("mobile-hide");
+    chartPanel.classList.remove("mobile-hide");
+    listPanel.classList.remove("mobile-hide");
+    return;
+  }
+
+  // Handle single-panel views on mobile viewports
+  if (currentMobileTab === 'home') {
+    controls.classList.add("mobile-hide");
+    listPanel.classList.remove("mobile-hide");
+  } else if (currentMobileTab === 'add') {
+    controls.classList.remove("mobile-hide");
+    addPanel.classList.remove("mobile-hide");
+    chartPanel.classList.add("mobile-hide");
+    listPanel.classList.add("mobile-hide");
+  } else if (currentMobileTab === 'chart') {
+    controls.classList.remove("mobile-hide");
+    addPanel.classList.add("mobile-hide");
+    chartPanel.classList.remove("mobile-hide");
+    listPanel.classList.add("mobile-hide");
+  }
+}
+</script>
+</body>
+</html>
